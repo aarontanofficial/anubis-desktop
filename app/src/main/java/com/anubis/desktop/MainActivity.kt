@@ -327,8 +327,8 @@ private fun TaskButton(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 }
 
 @Composable
-private fun QuickTile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth(.5f).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(.10f))
+private fun RowScope.QuickTile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    Row(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(.10f))
         .clickable(onClick = onClick).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = Color(0xFFB7E7E0), modifier = Modifier.size(19.dp))
         Spacer(Modifier.width(7.dp))
