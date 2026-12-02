@@ -87,7 +87,7 @@ internal fun ProductivityWorkspace(onClose: () -> Unit) {
                 ToolChip("Clipboard", Icons.Default.ContentPaste) { add(ToolKind.CLIPBOARD) }
                 ToolChip("Shortcuts", Icons.Default.Link) { add(ToolKind.SHORTCUTS) }
                 ToolChip("Alerts", Icons.Default.Notifications) { add(ToolKind.NOTIFICATIONS) }
-                ToolChip("Screenshots", Icons.Default.Screenshot) { add(ToolKind.SCREENSHOTS) }
+                ToolChip("Screenshots", Icons.Default.PhotoCamera) { add(ToolKind.SCREENSHOTS) }
             }
         }
         windows.filterNot { it.minimized }.sortedBy { if (it.id == activeId) 1 else 0 }.forEach { win ->
@@ -151,7 +151,7 @@ internal fun ProductivityWorkspace(onClose: () -> Unit) {
 }
 
 @Composable
-private fun ToolChip(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun RowScope.ToolChip(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     Row(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(.08f))
         .clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
