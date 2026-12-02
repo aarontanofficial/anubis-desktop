@@ -257,12 +257,12 @@ private fun AnubisDesktop() {
                 Text("Control Center", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Text("Battery  $battery%", color = Color.White.copy(.65f), fontSize = 12.sp,
                     modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuickTile("Wi-Fi", Icons.Default.Wifi) { openSystem(context, Settings.ACTION_WIFI_SETTINGS) }
                     QuickTile("Bluetooth", Icons.Default.Bluetooth) { openSystem(context, Settings.ACTION_BLUETOOTH_SETTINGS) }
                 }
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuickTile("Display", Icons.Default.Brightness6) { openSystem(context, Settings.ACTION_DISPLAY_SETTINGS) }
                     QuickTile("Settings", Icons.Default.Settings) { openSystem(context, Settings.ACTION_SETTINGS) }
                 }
