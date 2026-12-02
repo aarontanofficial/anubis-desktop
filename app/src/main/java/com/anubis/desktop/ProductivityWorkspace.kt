@@ -21,8 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +32,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -114,7 +122,23 @@ internal fun ProductivityWorkspace(onClose: () -> Unit) {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0x99030A14))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0x99030A14)).onPreviewKeyEvent { event ->
+        if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) {
+            when (event.key) {
+                Key.W -> {
+                    windows = windows.filterNot { it.id == activeId }
+                    activeId = windows.lastOrNull { !it.minimized }?.id ?: -1
+                    true
+                }
+                Key.M -> {
+                    windows = windows.map { if (it.id == activeId) it.copy(minimized = true) else it }
+                    activeId = windows.lastOrNull { !it.minimized }?.id ?: -1
+                    true
+                }
+                else -> false
+            }
+        } else false
+    }) {
         val screenWidth = maxWidth.value
         val screenHeight = maxHeight.value
         Column(Modifier.align(Alignment.TopCenter).padding(top = 10.dp).fillMaxWidth(.98f)
@@ -289,10 +313,14 @@ private fun DocumentBrowser(treeUri: String?, title: String, onChooseFolder: () 
     var entries by remember(treeUri) { mutableStateOf<List<DocumentEntry>>(emptyList()) }
     var loading by remember(treeUri) { mutableStateOf(false) }
     var error by remember(treeUri) { mutableStateOf<String?>(null) }
+    var refreshToken by remember(treeUri) { mutableIntStateOf(0) }
+    var dialogMode by remember { mutableStateOf<String?>(null) }
+    var nameInput by remember { mutableStateOf("") }
+    var selectedEntry by remember { mutableStateOf<DocumentEntry?>(null) }
     val currentId = stack.lastOrNull()
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(treeUri, currentId) {
+    LaunchedEffect(treeUri, currentId, refreshToken) {
         if (uri == null || currentId == null) entries = emptyList()
         else {
             loading = true
@@ -309,6 +337,10 @@ private fun DocumentBrowser(treeUri: String?, title: String, onChooseFolder: () 
             if (stack.size > 1) SmallAction("Back", Icons.Default.ArrowBack) { stack.removeAt(stack.lastIndex) }
             SmallAction("Choose folder", Icons.Default.FolderOpen, onChooseFolder)
             SmallAction("Open file", Icons.Default.InsertDriveFile, onOpenFile)
+            if (uri != null) SmallAction("New folder", Icons.Default.CreateNewFolder) {
+                nameInput = ""
+                dialogMode = "create"
+            }
             SmallAction("Refresh", Icons.Default.Refresh) {
                 if (uri != null && currentId != null) scope.launch {
                     loading = true
@@ -347,12 +379,81 @@ private fun DocumentBrowser(treeUri: String?, title: String, onChooseFolder: () 
                             Text(entry.name, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (!entry.directory) Text(formatFileMeta(entry), color = Color.White.copy(.48f), fontSize = 9.sp)
                         }
-                        Icon(if (entry.directory) Icons.Default.ChevronRight else Icons.Default.OpenInNew,
-                            null, tint = Color.White.copy(.42f), modifier = Modifier.size(16.dp))
+                        var menuExpanded by remember(entry.id) { mutableStateOf(false) }
+                        Box {
+                            Icon(Icons.Default.MoreVert, "File actions", tint = Color.White.copy(.65f),
+                                modifier = Modifier.clickable { menuExpanded = true }.padding(3.dp).size(18.dp))
+                            androidx.compose.material3.DropdownMenu(
+                                expanded = menuExpanded,
+                                onDismissRequest = { menuExpanded = false }
+                            ) {
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text("Rename") },
+                                    onClick = {
+                                        menuExpanded = false
+                                        selectedEntry = entry
+                                        nameInput = entry.name
+                                        dialogMode = "rename"
+                                    }
+                                )
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text("Delete") },
+                                    onClick = {
+                                        menuExpanded = false
+                                        selectedEntry = entry
+                                        dialogMode = "delete"
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
-            Text("Files are accessed only inside the folder you selected.", color = Color.White.copy(.42f), fontSize = 9.sp)
+            Text(if (title.startsWith("Screenshots")) "Take a screenshot with the HONOR Power + Volume Down shortcut, then refresh this folder." else "Files are accessed only inside the folder you selected.",
+                color = Color.White.copy(.42f), fontSize = 9.sp)
+        }
+        if (dialogMode != null) {
+            val mode = dialogMode
+            AlertDialog(
+                onDismissRequest = { dialogMode = null },
+                title = { Text(when (mode) { "create" -> "Create folder"; "rename" -> "Rename item"; else -> "Delete item?" }) },
+                text = {
+                    if (mode == "delete") Text("Delete " + (selectedEntry?.name ?: "this item") + "? This action cannot be undone.")
+                    else androidx.compose.material3.OutlinedTextField(
+                        value = nameInput, onValueChange = { nameInput = it },
+                        singleLine = true, label = { Text("Name") }
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val parent = if (uri != null && currentId != null)
+                            DocumentsContract.buildDocumentUriUsingTree(uri, currentId) else null
+                        runCatching {
+                            when (mode) {
+                                "create" -> {
+                                    require(nameInput.isNotBlank()) { "Enter a folder name." }
+                                    DocumentsContract.createDocument(context.contentResolver, parent!!,
+                                        DocumentsContract.Document.MIME_TYPE_DIR, nameInput.trim())
+                                }
+                                "rename" -> {
+                                    require(nameInput.isNotBlank()) { "Enter a name." }
+                                    val item = selectedEntry ?: return@runCatching
+                                    DocumentsContract.renameDocument(context.contentResolver,
+                                        DocumentsContract.buildDocumentUriUsingTree(uri!!, item.id), nameInput.trim())
+                                }
+                                "delete" -> {
+                                    val item = selectedEntry ?: return@runCatching
+                                    DocumentsContract.deleteDocument(context.contentResolver,
+                                        DocumentsContract.buildDocumentUriUsingTree(uri!!, item.id))
+                                }
+                            }
+                        }.onFailure { error = it.localizedMessage ?: "File operation failed." }
+                        dialogMode = null
+                        refreshToken++
+                    }) { Text(if (mode == "delete") "Delete" else "Save") }
+                },
+                dismissButton = { TextButton(onClick = { dialogMode = null }) { Text("Cancel") } }
+            )
         }
     }
 }
