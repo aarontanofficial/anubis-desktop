@@ -74,6 +74,7 @@ private fun AnubisDesktop() {
     var search by remember { mutableStateOf("") }
     var startOpen by remember { mutableStateOf(false) }
     var quickOpen by remember { mutableStateOf(false) }
+    var workspaceOpen by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf<DesktopPanel?>(null) }
     var note by remember { mutableStateOf(prefs.getString("desktop_note", "Your ideas live here.") ?: "") }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
@@ -221,6 +222,7 @@ private fun AnubisDesktop() {
                     TaskButton(Icons.Default.EditNote, "Notes", false) { panel = DesktopPanel.NOTES }
                     TaskButton(Icons.Default.CalendarMonth, "Calendar", false) { panel = DesktopPanel.CALENDAR }
                     TaskButton(Icons.Default.Tune, "Settings", false) { panel = DesktopPanel.SETTINGS }
+                    TaskButton(Icons.Default.FolderOpen, "Workspace", false) { workspaceOpen = !workspaceOpen; startOpen = false; quickOpen = false }
                 }
             }
         }
@@ -272,6 +274,9 @@ private fun AnubisDesktop() {
         if (panel != null) {
             DesktopWindow(panel!!, note, { note = it; prefs.edit().putString("desktop_note", it).apply() },
                 { panel = null }, { openSystem(context, Settings.ACTION_SETTINGS) })
+        }
+        if (workspaceOpen) {
+            ProductivityWorkspace(onClose = { workspaceOpen = false })
         }
     }
 }
