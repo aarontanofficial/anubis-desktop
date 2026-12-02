@@ -37,7 +37,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.DateFormat
@@ -287,13 +290,14 @@ private fun DocumentBrowser(treeUri: String?, title: String, onChooseFolder: () 
     var loading by remember(treeUri) { mutableStateOf(false) }
     var error by remember(treeUri) { mutableStateOf<String?>(null) }
     val currentId = stack.lastOrNull()
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(treeUri, currentId) {
         if (uri == null || currentId == null) entries = emptyList()
         else {
             loading = true
             error = null
-            val result = queryChildren(context, uri, currentId)
+            val result = withContext(Dispatchers.IO) { queryChildren(context, uri, currentId) }
             entries = result.first
             error = result.second
             loading = false
@@ -306,10 +310,12 @@ private fun DocumentBrowser(treeUri: String?, title: String, onChooseFolder: () 
             SmallAction("Choose folder", Icons.Default.FolderOpen, onChooseFolder)
             SmallAction("Open file", Icons.Default.InsertDriveFile, onOpenFile)
             SmallAction("Refresh", Icons.Default.Refresh) {
-                if (uri != null && currentId != null) {
-                    val result = queryChildren(context, uri, currentId)
+                if (uri != null && currentId != null) scope.launch {
+                    loading = true
+                    val result = withContext(Dispatchers.IO) { queryChildren(context, uri, currentId) }
                     entries = result.first
                     error = result.second
+                    loading = false
                 }
             }
         }
@@ -435,13 +441,11 @@ private fun ShortcutsTool(
 private fun NotificationInbox(context: Context) {
     val prefs = remember { context.getSharedPreferences(WORKSPACE_PREFS, Context.MODE_PRIVATE) }
     var notifications by remember { mutableStateOf(readInbox(prefs)) }
-    val enabled = remember {
-        Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
-            ?.contains(context.packageName) == true
-    }
+    var enabled by remember { mutableStateOf(isNotificationAccessEnabled(context)) }
     LaunchedEffect(Unit) {
         while (true) {
             notifications = readInbox(prefs)
+            enabled = isNotificationAccessEnabled(context)
             delay(1800)
         }
     }
@@ -560,6 +564,10 @@ private fun saveShortcuts(prefs: android.content.SharedPreferences, shortcuts: L
     shortcuts.forEach { json.put(JSONObject().put("uri", it.uri).put("name", it.name)) }
     prefs.edit().putString(KEY_SHORTCUTS, json.toString()).apply()
 }
+
+private fun isNotificationAccessEnabled(context: Context): Boolean =
+    Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
+        ?.split(":")?.any { it.contains(context.packageName) } == true
 
 private fun readInbox(prefs: android.content.SharedPreferences): List<InboxEntry> = runCatching {
     val json = JSONArray(prefs.getString(KEY_NOTIFICATION_INBOX, "[]") ?: "[]")
