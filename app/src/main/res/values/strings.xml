@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="anubis_accessibility_description">ANUBIS uses accessibility only to carry out actions you explicitly approve, such as opening an app, tapping a named visible control, or typing into the currently focused field. Screen content is not recorded or uploaded.</string>
+</resources>
