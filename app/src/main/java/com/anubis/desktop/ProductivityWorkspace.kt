@@ -597,7 +597,7 @@ private fun EmptyToolState(icon: androidx.compose.ui.graphics.vector.ImageVector
 }
 
 @Composable
-private fun SmallAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+internal fun SmallAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     Row(Modifier.clip(RoundedCornerShape(9.dp)).background(Color.White.copy(.09f))
         .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
