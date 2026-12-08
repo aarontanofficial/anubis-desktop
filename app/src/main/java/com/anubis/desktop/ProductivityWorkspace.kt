@@ -54,7 +54,7 @@ import org.json.JSONObject
 import java.text.DateFormat
 import java.util.Date
 
-private enum class ToolKind { FILES, DOWNLOADS, CLIPBOARD, SHORTCUTS, NOTIFICATIONS, SCREENSHOTS }
+private enum class ToolKind { FILES, DOWNLOADS, CLIPBOARD, SHORTCUTS, NOTIFICATIONS, SCREENSHOTS, AUTOMATION }
 private data class WindowBounds(val x: Float, val y: Float, val width: Float, val height: Float)
 private data class ToolWindow(
     val id: Int, val kind: ToolKind, val x: Float, val y: Float,
@@ -158,7 +158,7 @@ internal fun ProductivityWorkspace(onClose: () -> Unit) {
                 ToolChip("Clipboard", Icons.Default.ContentPaste) { add(ToolKind.CLIPBOARD) }
                 ToolChip("Shortcuts", Icons.Default.Link) { add(ToolKind.SHORTCUTS) }
                 ToolChip("Alerts", Icons.Default.Notifications) { add(ToolKind.NOTIFICATIONS) }
-                ToolChip("Screenshots", Icons.Default.PhotoCamera) { add(ToolKind.SCREENSHOTS) }
+                ToolChip("Screenshots", Icons.Default.PhotoCamera) { add(ToolKind.SCREENSHOTS) }\n                ToolChip("Automation", Icons.Default.SmartToy) { add(ToolKind.AUTOMATION) }
             }
         }
 
@@ -219,7 +219,7 @@ internal fun ProductivityWorkspace(onClose: () -> Unit) {
                             onAdd = { filePicker.launch(arrayOf("*/*")) },
                             onOpen = { openDocument(context, Uri.parse(it)) },
                             onRemove = { uri -> shortcuts = shortcuts.filterNot { it.uri == uri }; saveShortcuts(prefs, shortcuts) })
-                        ToolKind.NOTIFICATIONS -> NotificationInbox(context)
+                        ToolKind.NOTIFICATIONS -> NotificationInbox(context)\n                        ToolKind.AUTOMATION -> AutomationCenter(context)
                     }
                 }
             )
@@ -613,7 +613,7 @@ private fun toolTitle(kind: ToolKind) = when (kind) {
     ToolKind.CLIPBOARD -> "Clipboard"
     ToolKind.SHORTCUTS -> "Shortcuts"
     ToolKind.NOTIFICATIONS -> "Notifications"
-    ToolKind.SCREENSHOTS -> "Screenshots"
+    ToolKind.SCREENSHOTS -> "Screenshots"\n    ToolKind.AUTOMATION -> "Automation"
 }
 
 private fun downloadsInitialUri(): Uri? = runCatching {
