@@ -158,7 +158,8 @@ internal fun ProductivityWorkspace(onClose: () -> Unit) {
                 ToolChip("Clipboard", Icons.Default.ContentPaste) { add(ToolKind.CLIPBOARD) }
                 ToolChip("Shortcuts", Icons.Default.Link) { add(ToolKind.SHORTCUTS) }
                 ToolChip("Alerts", Icons.Default.Notifications) { add(ToolKind.NOTIFICATIONS) }
-                ToolChip("Screenshots", Icons.Default.PhotoCamera) { add(ToolKind.SCREENSHOTS) }\n                ToolChip("Automation", Icons.Default.SmartToy) { add(ToolKind.AUTOMATION) }
+                ToolChip("Screenshots", Icons.Default.PhotoCamera) { add(ToolKind.SCREENSHOTS) }
+                ToolChip("Automation", Icons.Default.SmartToy) { add(ToolKind.AUTOMATION) }
             }
         }
 
@@ -219,7 +220,8 @@ internal fun ProductivityWorkspace(onClose: () -> Unit) {
                             onAdd = { filePicker.launch(arrayOf("*/*")) },
                             onOpen = { openDocument(context, Uri.parse(it)) },
                             onRemove = { uri -> shortcuts = shortcuts.filterNot { it.uri == uri }; saveShortcuts(prefs, shortcuts) })
-                        ToolKind.NOTIFICATIONS -> NotificationInbox(context)\n                        ToolKind.AUTOMATION -> AutomationCenter(context)
+                        ToolKind.NOTIFICATIONS -> NotificationInbox(context)
+                        ToolKind.AUTOMATION -> AutomationCenter(context)
                     }
                 }
             )
@@ -613,7 +615,8 @@ private fun toolTitle(kind: ToolKind) = when (kind) {
     ToolKind.CLIPBOARD -> "Clipboard"
     ToolKind.SHORTCUTS -> "Shortcuts"
     ToolKind.NOTIFICATIONS -> "Notifications"
-    ToolKind.SCREENSHOTS -> "Screenshots"\n    ToolKind.AUTOMATION -> "Automation"
+    ToolKind.SCREENSHOTS -> "Screenshots"
+    ToolKind.AUTOMATION -> "Automation"
 }
 
 private fun downloadsInitialUri(): Uri? = runCatching {
